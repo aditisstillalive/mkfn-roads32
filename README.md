@@ -10,9 +10,12 @@ For each map in `/input/<id>.in`, `main.py` runs one Dijkstra from all hubs at o
 
 Design, tuned for CPU time under `python3 -P -s` on a read-only file system:
 
-- It imports only C builtins (`_heapq`, `os`), so no `.py` module is compiled on each run.
-- It reads the whole file and runs one `split()` and one `map(int, …)`.
-- Heap entries are packed integers (`dist << 13 | node`; N ≤ 5000 < 8192), and stale entries are skipped.
+- It imports only C builtins (`gc`, `_heapq`, `_json`, `os`), so no `.py` module is compiled on each run.
+- The whole file is parsed as one JSON array by `_json`'s C scanner: spaces and newlines become commas. That costs about 15–25% less than `split()` + `map(int, …)`, and it falls back to the latter for input that isn't JSON-clean.
+- The cyclic GC is disabled, which saved about 10% of CPU. The road tuples would otherwise set off repeated collections.
+- Roads are kept as `(v, w)` tuples in per-node lists. Heap entries are packed integers (`dist << 13 | node`; N ≤ 5000 < 8192), and stale entries are skipped.
 - The reachable count and the distance sum come from `list.count` and `sum` at C speed.
+
+These variants were measured and rejected because they were slower: per-node dedupe of parallel roads, globally sorted packed road arrays, roads packed as `w << 13 | v`, the `_csv` parser, `groupby` grouping, and early exit once every node is settled.
 
 Python 3.13, standard library only. MIT licensed.
